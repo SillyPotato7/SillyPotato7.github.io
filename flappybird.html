@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flappy Bird</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .game { text-align: center; }
+    canvas { width: 100%; max-width: 360px; height: auto; border: 3px solid var(--accent); border-radius: 12px; background: #bfe6f2; touch-action: manipulation; cursor: pointer; }
+    .hint { font-size: 0.95rem; opacity: 0.8; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Flappy Bird</h1>
+    <p class="lead">Press space, click or tap to flap. Don't hit the pipes.</p>
+  </header>
+  <main>
+    <section class="game">
+      <canvas id="c" width="360" height="540"></canvas>
+      <p class="hint">Best score: <span id="best">0</span></p>
+      <p><a href="index.html">&larr; Back to home</a></p>
+    </section>
+  </main>
+  <footer><p>Visual Rhetoric · University of Groningen, Campus Fryslân</p></footer>
+
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height, GROUND = 70, GAP = 140, PIPE_W = 56;
+const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#c8421f';
+let bird, pipes, score, state, frame;
+let best = Number(localStorage.getItem('flappyBest') || 0);
+document.getElementById('best').textContent = best;
+
+function reset() {
+  bird = { x: 90, y: H / 2, v: 0, r: 14 };
+  pipes = []; score = 0; frame = 0; state = 'ready';
+}
+function flap() {
+  if (state === 'ready') state = 'play';
+  if (state === 'play') bird.v = -6.2;
+  else if (state === 'dead') reset();
+}
+function addPipe() {
+  const top = 60 + Math.random() * (H - GROUND - GAP - 120);
+  pipes.push({ x: W, top, passed: false });
+}
+function update() {
+  if (state !== 'play') return;
+  frame++;
+  bird.v += 0.38; bird.y += bird.v;
+  if (frame % 90 === 1) addPipe();
+  pipes.forEach(p => p.x -= 2.4);
+  pipes = pipes.filter(p => p.x > -PIPE_W);
+  for (const p of pipes) {
+    if (!p.passed && p.x + PIPE_W < bird.x) { p.passed = true; score++; }
+    const hitX = bird.x + bird.r > p.x && bird.x - bird.r < p.x + PIPE_W;
+    const hitY = bird.y - bird.r < p.top || bird.y + bird.r > p.top + GAP;
+    if (hitX && hitY) die();
+  }
+  if (bird.y + bird.r > H - GROUND || bird.y - bird.r < 0) die();
+}
+function die() {
+  state = 'dead';
+  if (score > best) { best = score; localStorage.setItem('flappyBest', best); document.getElementById('best').textContent = best; }
+}
+function text(t, y, size) {
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 4;
+  ctx.font = 'bold ' + size + 'px Inter, sans-serif'; ctx.textAlign = 'center';
+  ctx.strokeText(t, W / 2, y); ctx.fillText(t, W / 2, y);
+}
+function draw() {
+  ctx.fillStyle = '#bfe6f2'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = accent;
+  for (const p of pipes) {
+    ctx.fillRect(p.x, 0, PIPE_W, p.top);
+    ctx.fillRect(p.x, p.top + GAP, PIPE_W, H);
+    ctx.fillRect(p.x - 4, p.top - 18, PIPE_W + 8, 18);
+    ctx.fillRect(p.x - 4, p.top + GAP, PIPE_W + 8, 18);
+  }
+  ctx.fillStyle = '#e8d9b0'; ctx.fillRect(0, H - GROUND, W, GROUND);
+  ctx.fillStyle = '#6aa84f'; ctx.fillRect(0, H - GROUND, W, 10);
+  ctx.save(); ctx.translate(bird.x, bird.y); ctx.rotate(Math.max(-0.5, Math.min(1, bird.v / 10)));
+  ctx.fillStyle = '#f6c026'; ctx.beginPath(); ctx.arc(0, 0, bird.r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(5, -4, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(7, -4, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e8590c'; ctx.fillRect(10, 1, 10, 6);
+  ctx.restore();
+  if (state === 'play') text(score, 70, 44);
+  if (state === 'ready') text('Tap to start', H / 2 - 60, 28);
+  if (state === 'dead') { text('Game over', H / 2 - 50, 36); text('Score: ' + score, H / 2 - 10, 26); text('Tap to retry', H / 2 + 30, 20); }
+}
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); flap(); } });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); flap(); });
+reset(); loop();
+</script>
+</body>
+</html>
