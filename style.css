@@ -9,6 +9,7 @@
   --bg: #fbf8f3;
   --text: #1c1c1c;
   --accent: #c8421f;
+  --card: #f1ebe1;
 
   /* Type */
   --size-base: 1.125rem;
@@ -75,6 +76,24 @@ img { max-width: 100%; height: auto; }
 }
 .cv dt { font-weight: 600; }
 .cv dd { margin: 0; }
+
+/* Header accent line */
+header { border-bottom: 3px solid var(--accent); margin-bottom: 1rem; padding-bottom: 2rem; }
+header > * { }
+
+/* Interests as tags */
+.tags { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.tags li {
+  background: var(--card);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  font-size: 0.95rem;
+  transition: background 0.2s, color 0.2s;
+}
+.tags li:hover { background: var(--accent); color: #fff; }
+
+a:hover { text-decoration-thickness: 2px; }
 
 /* Small screens: use the full width */
 @media (max-width: 700px) {
